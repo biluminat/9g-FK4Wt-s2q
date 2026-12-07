@@ -12,13 +12,13 @@
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+
+
 header{padding:34px 20px 20px;max-width:1120px;margin:auto}
 h1{font-size:clamp(25px,5vw,38px);margin:0 0 6px;letter-spacing:-1px}
 .sub{color:var(--muted);margin:0}
 main{max-width:1120px;margin:auto;padding:0 20px 50px}
 .sync-bar{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-.sync-fields{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1}
-.sync-fields input{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;min-width:165px}
 .sync-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .sync-status{font-size:12px;color:var(--muted);width:100%}
 .top{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-bottom:22px}
@@ -107,11 +107,6 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:24px 20px 10p
 </header>
 <main>
   <section class="sync-bar" id="cloud-bar">
-    <div class="sync-fields" id="login-form">
-      <input type="email" id="auth-email" placeholder="Seu e-mail no Supabase">
-      <input type="password" id="auth-password" placeholder="Sua senha">
-      <button class="primary-btn" type="button" id="btn-login">Entrar e sincronizar</button>
-    </div>
     <div class="sync-actions" id="logged-controls" hidden>
       <span id="user-badge" class="pill pill-active"></span>
       <button class="action" type="button" id="btn-pull-cloud">Baixar da nuvem</button>
@@ -413,25 +408,21 @@ function setSyncStatus(msg, isError = false){
 }
 
 function updateAuthUI(){
-  const loginForm = document.getElementById("login-form");
   const loggedControls = document.getElementById("logged-controls");
   const userBadge = document.getElementById("user-badge");
 
   if(!sb){
-    loginForm.hidden = true;
-    loggedControls.hidden = true;
-    setSyncStatus("SDK do Supabase não carregou (sem internet?). Modo local IndexedDB ativo.");
+    if(loggedControls) loggedControls.hidden = true;
+    setSyncStatus("SDK do Supabase não carregou. Redirecionando para login...", true);
     return;
   }
 
   if(currentUser){
-    loginForm.hidden = true;
-    loggedControls.hidden = false;
-    userBadge.textContent = `☁️ ${currentUser.email}`;
+    if(loggedControls) loggedControls.hidden = false;
+    if(userBadge) userBadge.textContent = `☁️ ${currentUser.email || ""}`;
   } else {
-    loginForm.hidden = false;
-    loggedControls.hidden = true;
-    setSyncStatus("Desconectado da nuvem (usando IndexedDB local). Entre na sua conta para sincronizar celular e PC.");
+    if(loggedControls) loggedControls.hidden = true;
+    setSyncStatus("Sessão não autenticada. Redirecionando para login...", true);
   }
 }
 
@@ -1638,32 +1629,17 @@ document.getElementById("import-file").addEventListener("change", async (e) => {
   e.target.value = "";
 });
 
-// Eventos da barra de login / nuvem
-document.getElementById("btn-login").addEventListener("click", async () => {
-  if(!sb) return;
-  const email = document.getElementById("auth-email").value.trim();
-  const password = document.getElementById("auth-password").value;
-  if(!email || !password){
-    setSyncStatus("Preencha e-mail e senha para entrar.", true);
-    return;
-  }
-  try{
-    setSyncStatus("Autenticando no Supabase...");
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if(error) throw error;
-    currentUser = data.user;
-    updateAuthUI();
-    await pullStateFromCloud();
-  }catch(err){
-    setSyncStatus("Falha no login: " + err.message, true);
-  }
-});
-
+// Eventos da barra de sessão / nuvem
 document.getElementById("btn-logout").addEventListener("click", async () => {
-  if(!sb) return;
-  await sb.auth.signOut();
+  if(sb){
+    try{
+      await sb.auth.signOut();
+    }catch(err){
+      console.warn("Erro ao encerrar sessão:", err);
+    }
+  }
   currentUser = null;
-  updateAuthUI();
+  window.location.replace("login.html");
 });
 
 document.getElementById("btn-pull-cloud").addEventListener("click", pullStateFromCloud);
@@ -1724,26 +1700,38 @@ document.getElementById("problem-form").addEventListener("submit", async (e) => 
 });
 
 (async function init(){
-  document.getElementById("daily-date").value = todayStr();
-  await openDB();
-  await loadAllFromDB();
-  await migrateFromLocalStorageIfNeeded();
-  renderBadges();
-  renderActiveTab();
-  renderDaily();
-  renderSecrets();
-  renderProblems();
-  updateStats();
-
-  if(sb){
-    const { data } = await sb.auth.getSession();
-    currentUser = data?.session?.user || null;
-    updateAuthUI();
-    if(currentUser){
-      await pullStateFromCloud();
+  try{
+    if(!sb){
+      window.location.replace("login.html");
+      return;
     }
-  } else {
+
+    const { data, error } = await sb.auth.getSession();
+    const session = data?.session || null;
+    if(error || !session || !session.user){
+      window.location.replace("login.html");
+      return;
+    }
+
+    currentUser = session.user;
     updateAuthUI();
+
+    document.getElementById("daily-date").value = todayStr();
+    await openDB();
+    await loadAllFromDB();
+    await migrateFromLocalStorageIfNeeded();
+    renderBadges();
+    renderActiveTab();
+    renderDaily();
+    renderSecrets();
+    renderProblems();
+    updateStats();
+
+    await pullStateFromCloud();
+    document.body.style.visibility = "visible";
+  }catch(err){
+    console.error("Falha na inicialização:", err);
+    window.location.replace("login.html");
   }
 })();
 </script>

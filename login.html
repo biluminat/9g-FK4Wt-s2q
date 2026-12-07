@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      padding: 24px; background: #0b1020; color: #eef2ff;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+    }
+    main {
+      width: min(100%, 390px); padding: 32px; border: 1px solid #29334d;
+      border-radius: 18px; background: #141c30;
+      box-shadow: 0 18px 55px #0006;
+    }
+    h1 { margin: 0 0 8px; font-size: 26px; }
+    p { color: #aab6d0; margin: 0 0 24px; }
+    label { display: block; margin: 16px 0 7px; font-size: 14px; }
+    input {
+      width: 100%; padding: 12px 13px; border: 1px solid #3a4868;
+      border-radius: 9px; background: #0d1425; color: #fff; font: inherit;
+    }
+    button {
+      width: 100%; margin-top: 22px; padding: 12px; border: 0;
+      border-radius: 9px; background: #6d7cff; color: white;
+      font: inherit; font-weight: 650; cursor: pointer;
+    }
+    button:disabled { opacity: .65; cursor: wait; }
+    #message { min-height: 22px; margin: 14px 0 0; font-size: 14px; }
+    #message.error { color: #ff9c9c; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>
+flammes</h1>
+    <p>.</p>
+
+    <form id="login-form">
+      <label for="email">ênanhấ</label>
+      <input id="email" name="email" type="email" autocomplete="Xie" required>
+
+      <label for="password">Sha</label>
+      <input id="password" name="password" type="password"
+             autocomplete="" required>
+
+      <button id="submit-button" type="submit">~.~</button>
+      <div id="message" role="status" aria-live="polite"></div>
+    </form>
+  </main>
+
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    const SUPABASE_URL = "https://mgfvhbfmrjlpxkjwbzva.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_kmP6Y5Q6oDCgqQ61I8S58Q_QA5VAiYC";
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const form = document.getElementById("login-form");
+    const button = document.getElementById("submit-button");
+    const message = document.getElementById("message");
+
+    // Se já estiver autenticado, vai direto para o tracker.
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+    if (!sessionError && session) {
+      window.location.replace("index.html");
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      message.className = "";
+      message.textContent = "Verificando seus dados...";
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+      if (error) {
+        message.className = "error";
+        message.textContent = "E-mail ou senha incorretos. Confira os dados e tente novamente.";
+        button.disabled = false;
+        return;
+      }
+
+      window.location.replace("index.html");
+    });
+  </script>
+</body>
+</html>
