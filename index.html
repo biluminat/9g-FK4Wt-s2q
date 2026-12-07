@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ultra Hard — Real Life Achievement System</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#101114;--panel:#191b20;--panel2:#20232a;--line:#30343d;
+  --text:#f1f2f5;--muted:#a2a7b2;--accent:#b7a1ff;--green:#8bd5a8;--warn:#f5c27b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:34px 20px 20px;max-width:1120px;margin:auto}
+h1{font-size:clamp(25px,5vw,38px);margin:0 0 6px;letter-spacing:-1px}
+.sub{color:var(--muted);margin:0}
+main{max-width:1120px;margin:auto;padding:0 20px 50px}
+.sync-bar{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.sync-fields{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1}
+.sync-fields input{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;min-width:165px}
+.sync-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sync-status{font-size:12px;color:var(--muted);width:100%}
+.top{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-bottom:22px}
+.stat,.panel,.category,.badge{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.stat{padding:16px}.stat strong{font-size:25px;display:block}.stat span{color:var(--muted);font-size:13px}
+.progress{height:8px;background:#30343d;border-radius:20px;overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;background:var(--accent);width:0%;transition:width .2s}
+.badge-prog-wrap{margin:2px 0}
+.badge-prog-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-bottom:4px}
+.badge-prog-head strong{color:var(--text);font-weight:600}
+.badge-progress{height:7px;background:#30343d;border-radius:20px;overflow:hidden}
+.badge-progress i{display:block;height:100%;background:var(--accent);width:0%;transition:width .2s}
+.badge.done .badge-progress i{background:var(--green)}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 20px}
+button,select,input,textarea{font:inherit}
+nav button,.filters button,.action,.btn-sm{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:9px;padding:9px 13px;cursor:pointer}
+.btn-sm{padding:5px 9px;font-size:12px;border-radius:7px}
+.btn-sm.active-pin{border-color:var(--warn);background:#2e2618;color:var(--warn)}
+nav button.active,.filters button.active{background:var(--accent);color:#17131f;border-color:var(--accent);font-weight:600}
+button:hover{filter:brightness(1.12)}
+.panel{padding:17px;margin-bottom:16px}
+h2{font-size:19px;margin:0 0 12px}
+h3{font-size:16px;margin:0 0 4px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
+.filters select,.filters input,.form input,.form select,.form textarea,input[type="date"],input[type="number"]{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px;min-width:0}
+.filters input{flex:1;min-width:160px}
+.category{padding:15px;margin:18px 0}
+.cat-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}
+.cat-head small{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(275px,1fr));gap:12px}
+.badge{padding:14px;background:var(--panel2);display:flex;flex-direction:column;gap:9px}
+.badge.done{border-color:#47765a;background:#18251e}
+.badge.is-active{box-shadow:inset 0 0 0 1px rgba(245,194,123,.45)}
+.badge-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.badge p{margin:0;color:var(--muted);font-size:13px}
+.pill{font-size:11px;border:1px solid var(--line);padding:3px 7px;border-radius:30px;color:var(--muted);white-space:nowrap}
+.pill-active{border-color:rgba(245,194,123,.5);color:var(--warn);background:rgba(245,194,123,.08)}
+.badge-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.badge label.check-row{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.badge input[type=checkbox]{accent-color:var(--green);width:17px;height:17px}
+.badge-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:4px}
+.note-box{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:13px}
+.note-box textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:7px;padding:8px;min-height:68px;resize:vertical;margin-bottom:6px}
+.note-preview{color:#d5d9e2;white-space:pre-wrap;word-break:break-word}
+.files-list{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.file-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 9px;font-size:12px}
+.file-link{color:var(--accent);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;background:none;border:0;padding:0;text-align:left}
+.file-link:hover{text-decoration:underline}
+.hidden{filter:blur(5px);user-select:none}
+.secret{border-style:dashed}
+.muted{color:var(--muted)}
+.form{display:grid;gap:9px}
+.form textarea{min-height:85px;resize:vertical}
+.form button,.primary-btn{background:var(--accent);color:#17131f;border:0;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer}
+.form button{justify-self:start}
+.problem{padding:12px 0;border-top:1px solid var(--line)}
+.problem:first-child{border-top:0}
+.problem strong{display:block}
+.problem p{margin:4px 0;color:var(--muted);white-space:pre-wrap}
+.smallbtn{background:none;border:0;color:#f29a9a;cursor:pointer;padding:4px;font-size:12px}
+.date-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.daily-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}
+.mini-stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}
+.mini-stat strong{display:block;font-size:20px}
+.mini-stat span{font-size:12px;color:var(--muted)}
+.daily-updater{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px;display:grid;gap:10px}
+.daily-updater-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.daily-updater-row select{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px}
+.daily-updater-row input[type="number"]{width:105px;background:var(--panel);padding:9px}
+.daily-badge-info{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:13px;display:grid;gap:6px}
+.daily-entry{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;margin-bottom:8px;font-size:13px}
+.daily-entry-main{display:grid;gap:2px}
+.history-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.history-chip{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:5px 9px;font-size:12px;cursor:pointer}
+.history-chip.current{border-color:var(--accent);color:var(--accent);font-weight:600}
+.backup-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:24px 20px 10px}
+.empty{padding:22px;text-align:center;color:var(--muted)}
+@media(max-width:560px){header{padding-top:24px}.cat-head{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏆 ULTRA HARD</h1>
+  <p class="sub">Real Life Achievement System — sua vida, suas quests, suas conquistas.</p>
+</header>
+<main>
+  <section class="sync-bar" id="cloud-bar">
+    <div class="sync-fields" id="login-form">
+      <input type="email" id="auth-email" placeholder="Seu e-mail no Supabase">
+      <input type="password" id="auth-password" placeholder="Sua senha">
+      <button class="primary-btn" type="button" id="btn-login">Entrar e sincronizar</button>
+    </div>
+    <div class="sync-actions" id="logged-controls" hidden>
+      <span id="user-badge" class="pill pill-active"></span>
+      <button class="action" type="button" id="btn-pull-cloud">Baixar da nuvem</button>
+      <button class="action" type="button" id="btn-push-cloud">Enviar para nuvem</button>
+      <button class="btn-sm" type="button" id="btn-logout">Sair</button>
+    </div>
+    <div class="sync-status" id="sync-status">Conectando...</div>
+  </section>
+
+  <section class="top">
+    <div class="stat"><strong id="unlocked">0</strong><span>Badges desbloqueadas</span></div>
+    <div class="stat"><strong id="active-count">0</strong><span>Badges ativas</span></div>
+    <div class="stat"><strong id="total">0</strong><span>Badges conhecidas</span></div>
+    <div class="stat"><strong id="percent">0%</strong><span>Progresso geral</span><div class="progress"><i id="bar"></i></div></div>
+  </section>
+
+  <nav>
+    <button class="active" data-tab="badges">🏆 Badge List</button>
+    <button data-tab="active-tab">⚡ Ativas</button>
+    <button data-tab="daily">📅 Progresso Diário</button>
+    <button data-tab="problems">📝 Problems & Solutions</button>
+    <button data-tab="secrets">🔒 Secret Badges</button>
+    <button data-tab="rules">📜 Regras do jogo</button>
+  </nav>
+
+  <section id="badges">
+    <div class="panel">
+      <h2>Suas conquistas</h2>
+      <div class="filters">
+        <input id="search" placeholder="Buscar badge ou nota...">
+        <select id="difficulty"><option value="">Todas as dificuldades</option>
+          <option>🟢 Easy</option><option>🔵 Medium</option><option>🟠 Hard</option>
+          <option>🔴 Very Hard</option><option>☠️ Ultra Hard</option><option>👑 Legendary</option>
+        </select>
+        <select id="status">
+          <option value="">Todos os status</option>
+          <option value="active">Apenas ativas</option>
+          <option value="inprogress">Em andamento (1%–99%)</option>
+          <option value="done">Desbloqueadas (100%)</option>
+          <option value="todo">Bloqueadas (&lt;100%)</option>
+        </select>
+      </div>
+      <p class="muted" style="font-size:13px;margin:0">Ordenadas por dificuldade (Easy → Legendary). Acompanhe o percentual pela barra de progresso, marque focos como <strong>Ativa</strong> e registre seu avanço diário na aba <strong>Progresso Diário</strong>.</p>
+    </div>
+    <div id="badge-list"></div>
+  </section>
+
+  <section id="active-tab" hidden>
+    <div class="panel">
+      <h2>⚡ Badges Ativas</h2>
+      <p class="muted">Aqui aparecem apenas as badges que você marcou como ativas no momento (ordenadas por dificuldade).</p>
+      <div id="active-badge-list" class="grid" style="margin-top:14px"></div>
+    </div>
+  </section>
+
+  <section id="daily" hidden>
+    <div class="panel">
+      <h2>📅 Progresso Diário por Data</h2>
+      <div class="date-bar">
+        <label for="daily-date">Data:</label>
+        <input type="date" id="daily-date">
+        <button class="action" id="btn-today" type="button">Hoje</button>
+      </div>
+
+      <div id="daily-history-dates" style="margin-bottom:14px"></div>
+
+      <div class="daily-stats">
+        <div class="mini-stat"><strong id="daily-updates-count">0</strong><span>Avanços registrados na data</span></div>
+        <div class="mini-stat"><strong id="daily-unlocked-count">0</strong><span>Concluídas na data</span></div>
+        <div class="mini-stat"><strong id="daily-active-count">0</strong><span>Badges ativas atuais</span></div>
+        <div class="mini-stat"><strong id="daily-total-count">0</strong><span>Total desbloqueadas</span></div>
+      </div>
+
+      <div class="daily-updater">
+        <strong>Registrar avanço em uma badge nesta data</strong>
+        <div class="daily-updater-row">
+          <select id="daily-badge-select"></select>
+          <label class="muted" style="font-size:12px;display:flex;align-items:center;gap:5px">
+            <input type="checkbox" id="daily-only-active"> Só ativas
+          </label>
+        </div>
+        <div id="daily-selected-info" class="daily-badge-info"></div>
+        <div class="daily-updater-row" id="daily-action-controls"></div>
+      </div>
+
+      <div id="daily-progress-list" style="margin-bottom:16px"></div>
+      <div id="daily-unlocked-list"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Diário / observações da data</h3>
+      <p class="muted" style="font-size:13px">Anote o que você fez hoje, detalhes do que estudou/treinou ou observações gerais da data selecionada.</p>
+      <div class="form">
+        <textarea id="daily-log-text" placeholder="Ex.: Li 10 páginas hoje, fiz treino e avancei numa badge..."></textarea>
+        <button type="button" id="save-daily-log">Salvar registro da data</button>
+      </div>
+      <p id="daily-log-status" class="muted" style="font-size:12px;margin:8px 0 0"></p>
+    </div>
+  </section>
+
+  <section id="problems" hidden>
+    <div class="panel">
+      <h2>📝 Problems & Solutions</h2>
+      <p class="muted">Transforme um problema em algo concreto: entenda o que acontece, pense numa solução e escolha a primeira ação possível.</p>
+      <form class="form" id="problem-form">
+        <input id="problem-title" placeholder="Qual é o problema?" required>
+        <textarea id="problem-causes" placeholder="Possíveis causas (opcional)"></textarea>
+        <textarea id="problem-solution" placeholder="Qual solução você quer tentar?" required></textarea>
+        <input id="problem-first" placeholder="Primeira ação pequena (opcional)">
+        <button type="submit">Adicionar problema</button>
+      </form>
+    </div>
+    <div class="panel"><h2>Seus problemas registrados</h2><div id="problem-list"><p class="muted">Ainda não há problemas registrados.</p></div></div>
+  </section>
+
+  <section id="secrets" hidden>
+    <div class="panel">
+      <h2>🔒 Secret Badges</h2>
+      <p class="muted">Algumas conquistas não precisam ser conhecidas antes de acontecer. Descubra-as vivendo.</p>
+      <div id="secret-list"></div>
+    </div>
+  </section>
+
+  <section id="rules" hidden>
+    <div class="panel">
+      <h2>📜 Regras do jogo</h2>
+      <ul>
+        <li>O objetivo não é completar tudo rápido. É construir uma vida que você goste de viver.</li>
+        <li>Badges difíceis podem levar meses ou anos. Isso faz parte.</li>
+        <li>Não precisa desbloquear as badges em ordem nem fazer tudo ao mesmo tempo.</li>
+        <li>Lazer, descanso, amizades e experiências também contam como progresso.</li>
+        <li>Uma badge não é uma obrigação nem uma medida do seu valor.</li>
+        <li>Se uma meta deixar de fazer sentido, você pode editar ou remover. O jogo é seu.</li>
+        <li>Comece pela primeira ação possível, não pela versão perfeita do plano.</li>
+      </ul>
+      <p><strong>Quest atual: START</strong><br><span class="muted">Você não precisa resolver a vida toda. Só precisa começar por alguma coisa.</span></p>
+    </div>
+  </section>
+
+  <footer>
+    Dados salvos no IndexedDB local e sincronizados com Supabase quando autenticado.
+    <div class="backup-row">
+      <button class="action" type="button" id="export-btn">Exportar backup (JSON)</button>
+      <label class="action" style="display:inline-block">
+        Importar backup (JSON)
+        <input type="file" id="import-file" accept="application/json" hidden>
+      </label>
+    </div>
+  </footer>
+</main>
+
+<script>
+// === CONFIGURAÇÃO SUPABASE ===
+// Atenção: a URL raiz do projeto NÃO deve ter "/rest/v1/" no final
+const SUPABASE_URL = "https://mgfvhbfmrjlpxkjwbzva.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_kmP6Y5Q6oDCgqQ61I8S58Q_QA5VAiYC";
+const STORAGE_BUCKET = "badge-files";
+
+const sb = window.supabase
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+
+let currentUser = null;
+let syncTimer = null;
+
+// Ordem oficial de dificuldade (Easy -> Medium -> Hard -> Very Hard -> Ultra Hard -> Legendary)
+const DIFFICULTY_ORDER = {
+  "🟢 Easy": 1,
+  "🔵 Medium": 2,
+  "🟠 Hard": 3,
+  "🔴 Very Hard": 4,
+  "☠️ Ultra Hard": 5,
+  "👑 Legendary": 6
+};
+
+function compareByDifficulty(a, b){
+  const rankA = DIFFICULTY_ORDER[a.difficulty] || 99;
+  const rankB = DIFFICULTY_ORDER[b.difficulty] || 99;
+  if(rankA !== rankB) return rankA - rankB;
+  return (a.origIndex || 0) - (b.origIndex || 0);
+}
+
+// Configuração das badges (mantendo os índices originais ci-bi para não quebrar dados já salvos!)
+const categories = [
+{
+ name:"💰 Dinheiro / Trabalho",
+ badges:[
+  ["First Blood","🟢 Easy","Ganhar seu primeiro dinheiro por esforço próprio.", { mode:"instant" }],
+  ["CV Ready","🟢 Easy","Atualizar o currículo com formação, habilidades técnicas e experiências reais.", { mode:"instant" }],
+  ["Job Hunter","🔵 Medium","Enviar 10 currículos para vagas compatíveis com seu perfil.", { mode:"auto", steps:10, stepLabel:"+1 currículo enviado (10%)", unit:"currículos" }],
+  ["Skill Upgrade","🔵 Medium","Aprender uma nova tecnologia de programação e adicioná-la ao currículo com evidência prática.", { mode:"manual" }],
+  ["Portfolio","🟠 Hard","Criar e publicar 2 projetos próprios no GitHub, com README explicando cada projeto.", { mode:"auto", steps:2, stepLabel:"+1 projeto publicado (50%)", unit:"projetos" }],
+  ["Quest Accepted","🟠 Hard","Conseguir um emprego ou estágio remunerado na área desejada.", { mode:"instant" }],
+  ["Money Saved","🔵 Medium","Guardar os primeiros R$ 1.000.", { mode:"manual" }],
+  ["Financial Discipline","🟠 Hard","Guardar dinheiro durante 6 meses consecutivos, sem retirar para gastos não essenciais.", { mode:"auto", steps:6, stepLabel:"+1 mês guardado (~16,7%)", unit:"meses" }],
+  ["Emergency Fund","🔴 Very Hard","Acumular uma reserva equivalente a 6 meses das suas despesas essenciais.", { mode:"manual" }],
+  ["Independence","☠️ Ultra Hard","Pagar sozinho todas as próprias despesas essenciais durante 6 meses consecutivos.", { mode:"auto", steps:6, stepLabel:"+1 mês independente (~16,7%)", unit:"meses" }]
+ ]
+},
+{
+ name:"👥 Social",
+ badges:[
+  ["First Contact","🟢 Easy","Iniciar conversa com 3 pessoas que você ainda não conhecia.", { mode:"auto", steps:3, stepLabel:"+1 conversa iniciada (~33,3%)", unit:"conversas" }],
+  ["Outside","🟢 Easy","Fazer 3 passeios ou atividades fora de casa por vontade própria.", { mode:"auto", steps:3, stepLabel:"+1 passeio feito (~33,3%)", unit:"passeios" }],
+  ["Regular","🔵 Medium","Frequentar o mesmo ambiente social pelo menos 1 vez por semana durante 1 mês.", { mode:"auto", steps:4, stepLabel:"+1 semana frequentada (25%)", unit:"semanas" }],
+  ["Social Circle","🟠 Hard","Manter contato frequente com pelo menos 3 pessoas que conheceu recentemente.", { mode:"manual" }],
+  ["New Friend","🔴 Very Hard","Construir uma amizade nova e manter contato por pelo menos 3 meses.", { mode:"auto", steps:3, stepLabel:"+1 mês de contato (~33,3%)", unit:"meses" }],
+  ["Social Life","☠️ Ultra Hard","Participar de pelo menos 2 atividades sociais por mês durante 6 meses.", { mode:"auto", steps:12, stepLabel:"+1 atividade social (~8,3%)", unit:"atividades" }]
+ ]
+},
+{
+ name:"📚 Estudos",
+ badges:[
+  ["START","🟢 Easy","Estudar por pelo menos 30 minutos em um dia por iniciativa própria.", { mode:"instant" }],
+  ["Caught Up","🔵 Medium","Concluir todos os conteúdos atrasados de uma disciplina da faculdade.", { mode:"manual" }],
+  ["30-Day Reader","🟠 Hard","Ler pelo menos 10 páginas por dia durante 30 dias consecutivos.", { mode:"auto", steps:30, stepLabel:"+10 páginas / 1 dia (~3,3%)", unit:"dias (10 págs/dia)" }],
+  ["First 3 Books","🔵 Medium","Terminar 3 livros completos.", { mode:"auto", steps:3, stepLabel:"+1 livro terminado (~33,3%)", unit:"livros" }],
+  ["Bookworm","🔴 Very Hard","Terminar 10 livros completos.", { mode:"auto", steps:10, stepLabel:"+1 livro terminado (10%)", unit:"livros" }],
+  ["100 Questions","🔵 Medium","Resolver 100 questões de concursos ou conteúdos acadêmicos.", { mode:"auto", steps:10, stepLabel:"+10 questões resolvidas (10%)", unit:"blocos de 10 questões" }],
+  ["Consistency","🟠 Hard","Estudar pelo menos 5 dias por semana durante 12 semanas consecutivas.", { mode:"auto", steps:60, stepLabel:"+1 dia estudado (~1,7%)", unit:"dias de estudo" }],
+  ["Academic Weapon","🔴 Very Hard","Obter média igual ou superior a 8,0 em todas as disciplinas de um semestre.", { mode:"manual" }],
+  ["Prepared","🔴 Very Hard","Completar um edital de concurso escolhido, estudando todos os tópicos previstos.", { mode:"manual" }],
+  ["APPROVED","👑 Legendary","Ser aprovado em um concurso público escolhido como objetivo.", { mode:"instant" }]
+ ]
+},
+{
+ name:"🏋️ Corpo",
+ badges:[
+  ["First Step","🟢 Easy","Completar o primeiro treino de musculação ou calistenia.", { mode:"instant" }],
+  ["Touch Grass","🟢 Easy","Caminhar por pelo menos 20 minutos em 7 dias diferentes.", { mode:"auto", steps:7, stepLabel:"+1 caminhada de 20min (~14,3%)", unit:"dias" }],
+  ["Training Routine","🔵 Medium","Treinar pelo menos 3 vezes por semana durante 8 semanas consecutivas.", { mode:"auto", steps:24, stepLabel:"+1 treino concluído (~4,2%)", unit:"treinos" }],
+  ["60 KG","🔵 Medium","Alcançar 60 kg de peso corporal e manter essa faixa por 4 semanas.", { mode:"manual" }],
+  ["Pull-up Beginner","🔵 Medium","Executar 5 pull-ups estritas, sem impulso.", { mode:"auto", steps:5, stepLabel:"+1 pull-up atingida (20%)", unit:"pull-ups" }],
+  ["65 KG+","🟠 Hard","Alcançar pelo menos 65 kg e manter essa faixa por 4 semanas.", { mode:"manual" }],
+  ["Pull-up Master","🔴 Very Hard","Executar 10 pull-ups estritas, sem impulso.", { mode:"auto", steps:10, stepLabel:"+1 pull-up atingida (10%)", unit:"pull-ups" }],
+  ["Transformation","☠️ Ultra Hard","Manter uma rotina de treino por 12 meses, registrando evolução de força e condicionamento.", { mode:"auto", steps:12, stepLabel:"+1 mês de rotina (~8,3%)", unit:"meses" }]
+ ]
+},
+{
+ name:"🌎 Vida / Experiências",
+ badges:[
+  ["New Experience","🟢 Easy","Fazer uma atividade que nunca fez antes.", { mode:"instant" }],
+  ["New Skill","🔵 Medium","Aprender uma habilidade nova e demonstrá-la com uma pequena atividade ou projeto.", { mode:"manual" }],
+  ["Weekly Explorer","🟠 Hard","Aprender uma habilidade ou experimentar algo novo em cada semana durante 4 semanas consecutivas.", { mode:"auto", steps:4, stepLabel:"+1 semana concluída (25%)", unit:"semanas" }],
+  ["Curious Mind","🔴 Very Hard","Aprender uma habilidade ou experimentar algo novo em cada semana durante 12 semanas consecutivas.", { mode:"auto", steps:12, stepLabel:"+1 semana concluída (~8,3%)", unit:"semanas" }],
+  ["Solo Adventure","🔵 Medium","Fazer sozinho um passeio ou atividade que normalmente faria acompanhado.", { mode:"instant" }],
+  ["Comfort Zone","🔴 Very Hard","Concluir 3 atividades diferentes que costumava evitar por medo ou insegurança.", { mode:"auto", steps:3, stepLabel:"+1 desafio concluído (~33,3%)", unit:"atividades" }],
+  ["Memory Unlocked","☠️ Ultra Hard","Realizar uma viagem de pelo menos 3 dias para um lugar onde nunca esteve.", { mode:"instant" }],
+  ["LIFE IS GOOD","👑 Legendary","Criar e manter durante 6 meses uma rotina que inclua estudos, lazer, atividade física e experiências pessoais.", { mode:"auto", steps:6, stepLabel:"+1 mês de rotina (~16,7%)", unit:"meses" }]
+ ]
+}
+];
+
+const secrets = [
+{title:"???",hint:"Uma conquista que você ainda não sabe que está buscando."},
+{title:"???",hint:"Uma experiência que merece virar lembrança."},
+{title:"???",hint:"Algo que hoje parece distante, mas pode acontecer."},
+{title:"???",hint:"Uma conquista que só você vai saber o peso que teve."}
+];
+
+const DB_NAME = "UltraHardDB_v2";
+const DB_VERSION = 2;
+const LEGACY_LS_KEY = "ultraHardTracker_v1";
+
+let db = null;
+let state = {
+  badges: {},        // id -> { id, progress, stepCount, done, unlockedAt, active, note, files }
+  problems: [],      // [{ id, title, causes, solution, first }]
+  dailyLogs: {},     // "YYYY-MM-DD" -> string
+  dailyEntries: []   // [{ id, date, badgeId, prevProgress, newProgress, detail, createdAt }]
+};
+let openNotes = {};
+
+function todayStr(){
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function clampPct(val){
+  const num = Number(val);
+  if(Number.isNaN(num)) return 0;
+  return Math.max(0, Math.min(100, Math.round(num * 10) / 10));
+}
+
+function formatPct(val){
+  const v = clampPct(val);
+  return Number.isInteger(v) ? `${v}%` : `${v.toFixed(1)}%`;
+}
+
+// === SUPABASE SYNC & AUTH ===
+function setSyncStatus(msg, isError = false){
+  const el = document.getElementById("sync-status");
+  if(!el) return;
+  el.textContent = msg;
+  el.style.color = isError ? "#f29a9a" : "var(--muted)";
+}
+
+function updateAuthUI(){
+  const loginForm = document.getElementById("login-form");
+  const loggedControls = document.getElementById("logged-controls");
+  const userBadge = document.getElementById("user-badge");
+
+  if(!sb){
+    loginForm.hidden = true;
+    loggedControls.hidden = true;
+    setSyncStatus("SDK do Supabase não carregou (sem internet?). Modo local IndexedDB ativo.");
+    return;
+  }
+
+  if(currentUser){
+    loginForm.hidden = true;
+    loggedControls.hidden = false;
+    userBadge.textContent = `☁️ ${currentUser.email}`;
+  } else {
+    loginForm.hidden = false;
+    loggedControls.hidden = true;
+    setSyncStatus("Desconectado da nuvem (usando IndexedDB local). Entre na sua conta para sincronizar celular e PC.");
+  }
+}
+
+function serializeStateForCloud(){
+  const serializedBadges = {};
+  for(const [id, rec] of Object.entries(state.badges)){
+    serializedBadges[id] = {
+      id: rec.id,
+      progress: rec.progress,
+      stepCount: rec.stepCount,
+      done: rec.done,
+      unlockedAt: rec.unlockedAt,
+      active: rec.active,
+      note: rec.note,
+      files: (rec.files || []).map(f => ({
+        id: f.id,
+        name: f.name,
+        type: f.type,
+        size: f.size,
+        storagePath: f.storagePath || null
+      }))
+    };
+  }
+  return {
+    user_id: currentUser.id,
+    badges: serializedBadges,
+    problems: state.problems,
+    daily_logs: state.dailyLogs,
+    daily_entries: state.dailyEntries,
+    updated_at: new Date().toISOString()
+  };
+}
+
+async function pushStateToCloud(){
+  if(!sb || !currentUser) return;
+  try{
+    setSyncStatus("Enviando alterações para a nuvem...");
+    const payload = serializeStateForCloud();
+    const { error } = await sb.from("tracker_state").upsert(payload, { onConflict: "user_id" });
+    if(error) throw error;
+    setSyncStatus(`Sincronizado com a nuvem às ${new Date().toLocaleTimeString("pt-BR")}.`);
+  }catch(err){
+    setSyncStatus("Erro ao enviar para a nuvem: " + err.message, true);
+  }
+}
+
+function scheduleCloudSync(){
+  if(!sb || !currentUser) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { pushStateToCloud(); }, 500);
+}
+
+async function pullStateFromCloud(){
+  if(!sb || !currentUser) return;
+  try{
+    setSyncStatus("Baixando dados da nuvem...");
+    const { data, error } = await sb
+      .from("tracker_state")
+      .select("*")
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
+    if(error) throw error;
+
+    if(!data){
+      await pushStateToCloud();
+      return;
+    }
+
+    if(data.badges){
+      for(const [id, rec] of Object.entries(data.badges)){
+        const localExisting = state.badges[id];
+        const localFilesById = new Map((localExisting?.files || []).map(f => [f.id, f]));
+        const mergedFiles = (rec.files || []).map(cf => {
+          const lf = localFilesById.get(cf.id);
+          return {
+            id: cf.id,
+            name: cf.name,
+            type: cf.type || "application/octet-stream",
+            size: cf.size || 0,
+            storagePath: cf.storagePath || lf?.storagePath || null,
+            blob: lf?.blob || null
+          };
+        });
+        const isDone = !!rec.done || clampPct(rec.progress) >= 100;
+        const cleanRec = {
+          id,
+          progress: isDone ? 100 : clampPct(rec.progress || 0),
+          stepCount: Number(rec.stepCount || 0),
+          done: isDone,
+          unlockedAt: isDone ? (rec.unlockedAt || todayStr()) : null,
+          active: !!rec.active,
+          note: rec.note || "",
+          files: mergedFiles
+        };
+        state.badges[id] = cleanRec;
+        await idbPut("badges", cleanRec);
+      }
+    }
+
+    if(Array.isArray(data.problems)){
+      await idbClearStore("problems");
+      for(const p of data.problems){
+        const item = {
+          id: p.id || String(Date.now() + Math.random()),
+          title: p.title || "",
+          causes: p.causes || "",
+          solution: p.solution || "",
+          first: p.first || ""
+        };
+        await idbPut("problems", item);
+      }
+      state.problems = await idbGetAll("problems");
+    }
+
+    if(data.daily_logs && typeof data.daily_logs === "object"){
+      await idbClearStore("dailyLogs");
+      state.dailyLogs = {};
+      for(const [date, logText] of Object.entries(data.daily_logs)){
+        state.dailyLogs[date] = logText || "";
+        await idbPut("dailyLogs", { date, text: logText || "" });
+      }
+    }
+
+    if(Array.isArray(data.daily_entries)){
+      await idbClearStore("dailyEntries");
+      for(const ent of data.daily_entries){
+        const item = {
+          id: ent.id || String(Date.now() + Math.random()),
+          date: ent.date || todayStr(),
+          badgeId: ent.badgeId,
+          prevProgress: clampPct(ent.prevProgress || 0),
+          newProgress: clampPct(ent.newProgress || 0),
+          detail: ent.detail || "",
+          createdAt: ent.createdAt || Date.now()
+        };
+        await idbPut("dailyEntries", item);
+      }
+      state.dailyEntries = (await idbGetAll("dailyEntries")).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    }
+
+    renderBadges();
+    renderActiveTab();
+    renderDaily();
+    renderProblems();
+    updateStats();
+    setSyncStatus(`Dados atualizados da nuvem às ${new Date().toLocaleTimeString("pt-BR")}.`);
+  }catch(err){
+    setSyncStatus("Erro ao baixar da nuvem: " + err.message, true);
+  }
+}
+
+async function uploadFileToCloudStorage(badgeId, fileObj){
+  if(!sb || !currentUser || !fileObj.blob) return null;
+  const safeName = fileObj.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const path = `${currentUser.id}/${badgeId}/${fileObj.id}-${safeName}`;
+  const { error } = await sb.storage
+    .from(STORAGE_BUCKET)
+    .upload(path, fileObj.blob, { upsert: true, contentType: fileObj.type || "application/octet-stream" });
+  if(error){
+    setSyncStatus("Aviso: arquivo salvo localmente, mas falhou upload no Storage (" + error.message + ").", true);
+    return null;
+  }
+  return path;
+}
+
+// === INDEXEDDB ===
+function openDB(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const database = e.target.result;
+      if(!database.objectStoreNames.contains("badges")) database.createObjectStore("badges", { keyPath: "id" });
+      if(!database.objectStoreNames.contains("problems")) database.createObjectStore("problems", { keyPath: "id" });
+      if(!database.objectStoreNames.contains("dailyLogs")) database.createObjectStore("dailyLogs", { keyPath: "date" });
+      if(!database.objectStoreNames.contains("dailyEntries")) database.createObjectStore("dailyEntries", { keyPath: "id" });
+    };
+    req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function idbGetAll(storeName){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readonly");
+    const req = tx.objectStore(storeName).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function idbPut(storeName, value){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readwrite");
+    const req = tx.objectStore(storeName).put(value);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function idbDelete(storeName, key){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readwrite");
+    const req = tx.objectStore(storeName).delete(key);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function idbClearStore(storeName){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readwrite");
+    const req = tx.objectStore(storeName).clear();
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function ensureBadgeRecord(id){
+  if(!state.badges[id]){
+    state.badges[id] = {
+      id,
+      progress: 0,
+      stepCount: 0,
+      done: false,
+      unlockedAt: null,
+      active: false,
+      note: "",
+      files: []
+    };
+  }
+  return state.badges[id];
+}
+
+async function saveBadgeRecord(id, syncCloud = true){
+  const rec = ensureBadgeRecord(id);
+  await idbPut("badges", rec);
+  if(syncCloud) scheduleCloudSync();
+}
+
+async function migrateFromLocalStorageIfNeeded(){
+  const existingBadges = await idbGetAll("badges");
+  const existingProblems = await idbGetAll("problems");
+  if(existingBadges.length > 0 || existingProblems.length > 0) return;
+
+  const raw = localStorage.getItem(LEGACY_LS_KEY);
+  if(!raw) return;
+
+  try{
+    const parsed = JSON.parse(raw);
+    if(parsed.done){
+      for(const [id, isDone] of Object.entries(parsed.done)){
+        if(isDone){
+          const rec = {
+            id,
+            progress: 100,
+            stepCount: 0,
+            done: true,
+            unlockedAt: todayStr(),
+            active: false,
+            note: "",
+            files: []
+          };
+          state.badges[id] = rec;
+          await idbPut("badges", rec);
+        }
+      }
+    }
+    if(Array.isArray(parsed.problems)){
+      for(const p of parsed.problems){
+        const item = {
+          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+          title: p.title || "",
+          causes: p.causes || "",
+          solution: p.solution || "",
+          first: p.first || ""
+        };
+        state.problems.push(item);
+        await idbPut("problems", item);
+      }
+    }
+  }catch(err){
+    console.warn("Falha ao migrar dados do localStorage:", err);
+  }
+}
+
+async function loadAllFromDB(){
+  const [badgeRows, problemRows, logRows, entryRows] = await Promise.all([
+    idbGetAll("badges"),
+    idbGetAll("problems"),
+    idbGetAll("dailyLogs"),
+    idbGetAll("dailyEntries")
+  ]);
+  state.badges = {};
+  for(const row of badgeRows){
+    const isDone = !!row.done || clampPct(row.progress) >= 100;
+    const prog = isDone ? 100 : clampPct(row.progress || 0);
+    state.badges[row.id] = {
+      id: row.id,
+      progress: prog,
+      stepCount: Number(row.stepCount || 0),
+      done: isDone,
+      unlockedAt: isDone ? (row.unlockedAt || todayStr()) : null,
+      active: !!row.active,
+      note: row.note || "",
+      files: Array.isArray(row.files) ? row.files : []
+    };
+  }
+  state.problems = problemRows;
+  state.dailyLogs = {};
+  for(const row of logRows){
+    state.dailyLogs[row.date] = row.text || "";
+  }
+  state.dailyEntries = entryRows.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+}
+
+function getAllBadgeItems(){
+  const list = [];
+  categories.forEach((cat, ci) => {
+    cat.badges.forEach((b, bi) => {
+      const id = `${ci}-${bi}`;
+      const rec = ensureBadgeRecord(id);
+      const cfg = b[3] || (b[1] === "🟢 Easy" ? { mode:"instant" } : { mode:"manual" });
+      list.push({
+        id,
+        catIndex: ci,
+        origIndex: bi,
+        catName: cat.name,
+        name: b[0],
+        difficulty: b[1],
+        desc: b[2],
+        cfg,
+        progress: rec.done ? 100 : clampPct(rec.progress),
+        stepCount: rec.stepCount || 0,
+        done: rec.done,
+        unlockedAt: rec.unlockedAt,
+        active: rec.active,
+        note: rec.note,
+        files: rec.files
+      });
+    });
+  });
+  return list;
+}
+
+function getBadgeById(id){
+  return getAllBadgeItems().find(b => b.id === id) || null;
+}
+
+function formatBytes(bytes){
+  if(!bytes) return "0 B";
+  const units = ["B","KB","MB","GB"];
+  const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  return (bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1) + " " + units[i];
+}
+
+async function downloadFile(fileObj){
+  if(fileObj.blob){
+    const url = URL.createObjectURL(fileObj.blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileObj.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    return;
+  }
+  if(sb && currentUser && fileObj.storagePath){
+    const { data, error } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(fileObj.storagePath, 120);
+    if(error){
+      alert("Erro ao baixar arquivo da nuvem: " + error.message);
+      return;
+    }
+    window.open(data.signedUrl, "_blank");
+    return;
+  }
+  alert("Arquivo disponível apenas no dispositivo onde foi anexado (faça login na nuvem para sincronizar anexos).");
+}
+
+function updateStats(){
+  const all = getAllBadgeItems();
+  const total = all.length;
+  const done = all.filter(b => b.done).length;
+  const active = all.filter(b => b.active).length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+
+  document.getElementById("unlocked").textContent = done;
+  document.getElementById("active-count").textContent = active;
+  document.getElementById("total").textContent = total;
+  document.getElementById("percent").textContent = pct + "%";
+  document.getElementById("bar").style.width = pct + "%";
+}
+
+async function setBadgeProgress(id, newProgress, dateStr, stepCountOverride){
+  const item = getBadgeById(id);
+  if(!item) return;
+  const rec = ensureBadgeRecord(id);
+  const clamped = clampPct(newProgress);
+  rec.progress = clamped;
+  if(typeof stepCountOverride === "number"){
+    rec.stepCount = stepCountOverride;
+  } else if(item.cfg.mode === "auto" && item.cfg.steps){
+    rec.stepCount = Math.round((clamped / 100) * item.cfg.steps);
+  }
+  if(clamped >= 100){
+    rec.progress = 100;
+    rec.done = true;
+    if(!rec.unlockedAt) rec.unlockedAt = dateStr || todayStr();
+  } else {
+    rec.done = false;
+    rec.unlockedAt = null;
+  }
+  await saveBadgeRecord(id);
+  updateStats();
+}
+
+function buildBadgeCard(b, rerenderFn){
+  const card = document.createElement("article");
+  card.className = "badge" + (b.done ? " done" : "") + (b.active ? " is-active" : "");
+
+  const top = document.createElement("div");
+  top.className = "badge-top";
+  const h = document.createElement("h3");
+  h.textContent = b.name;
+  const pill = document.createElement("span");
+  pill.className = "pill";
+  pill.textContent = b.difficulty;
+  top.append(h, pill);
+
+  const meta = document.createElement("div");
+  meta.className = "badge-meta";
+  const catTag = document.createElement("span");
+  catTag.className = "pill";
+  catTag.textContent = b.catName;
+  meta.append(catTag);
+
+  if(b.active){
+    const actTag = document.createElement("span");
+    actTag.className = "pill pill-active";
+    actTag.textContent = "⚡ Ativa";
+    meta.append(actTag);
+  }
+  if(b.done && b.unlockedAt){
+    const dateTag = document.createElement("span");
+    dateTag.className = "pill";
+    dateTag.textContent = "📅 " + b.unlockedAt;
+    meta.append(dateTag);
+  }
+
+  const p = document.createElement("p");
+  p.textContent = b.desc;
+
+  // Barra de progresso da badge
+  const progWrap = document.createElement("div");
+  progWrap.className = "badge-prog-wrap";
+  const progHead = document.createElement("div");
+  progHead.className = "badge-prog-head";
+  const progLabel = document.createElement("span");
+  if(b.cfg.mode === "auto" && b.cfg.steps){
+    const curSteps = b.done ? b.cfg.steps : Math.min(b.cfg.steps, b.stepCount || Math.round((b.progress / 100) * b.cfg.steps));
+    progLabel.textContent = `Progresso (${curSteps}/${b.cfg.steps} ${b.cfg.unit || ""})`;
+  } else {
+    progLabel.textContent = "Progresso";
+  }
+  const progVal = document.createElement("strong");
+  progVal.textContent = formatPct(b.progress);
+  progHead.append(progLabel, progVal);
+
+  const progBar = document.createElement("div");
+  progBar.className = "badge-progress";
+  const progFill = document.createElement("i");
+  progFill.style.width = `${b.progress}%`;
+  progBar.append(progFill);
+  progWrap.append(progHead, progBar);
+
+  // Checkbox de conclusão
+  const checkRow = document.createElement("label");
+  checkRow.className = "check-row";
+  const cb = document.createElement("input");
+  cb.type = "checkbox";
+  cb.checked = b.done;
+  cb.addEventListener("change", async () => {
+    const selectedDate = document.getElementById("daily-date").value || todayStr();
+    if(cb.checked){
+      await setBadgeProgress(b.id, 100, selectedDate, b.cfg.steps || 0);
+    } else {
+      await setBadgeProgress(b.id, 0, null, 0);
+    }
+    rerenderFn();
+    renderDaily();
+  });
+  checkRow.append(cb, document.createTextNode(b.done ? "Desbloqueada (100%)" : "Marcar como desbloqueada"));
+
+  // Nota da badge
+  const noteBox = document.createElement("div");
+  noteBox.className = "note-box";
+  if(openNotes[b.id]){
+    const ta = document.createElement("textarea");
+    ta.placeholder = "Escreva suas anotações sobre esta badge...";
+    ta.value = b.note || "";
+    const saveNoteBtn = document.createElement("button");
+    saveNoteBtn.type = "button";
+    saveNoteBtn.className = "btn-sm active-pin";
+    saveNoteBtn.textContent = "Salvar nota";
+    saveNoteBtn.addEventListener("click", async () => {
+      const rec = ensureBadgeRecord(b.id);
+      rec.note = ta.value;
+      await saveBadgeRecord(b.id);
+      openNotes[b.id] = false;
+      rerenderFn();
+    });
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "btn-sm";
+    cancelBtn.style.marginLeft = "6px";
+    cancelBtn.textContent = "Cancelar";
+    cancelBtn.addEventListener("click", () => {
+      openNotes[b.id] = false;
+      rerenderFn();
+    });
+    noteBox.append(ta, saveNoteBtn, cancelBtn);
+  } else {
+    const preview = document.createElement("div");
+    preview.className = "note-preview" + (b.note ? "" : " muted");
+    preview.textContent = b.note ? b.note : "Sem nota ainda.";
+    noteBox.append(preview);
+  }
+
+  // Arquivos anexados
+  const filesWrap = document.createElement("div");
+  filesWrap.className = "files-list";
+  (b.files || []).forEach(f => {
+    const row = document.createElement("div");
+    row.className = "file-item";
+    const link = document.createElement("button");
+    link.type = "button";
+    link.className = "file-link";
+    const cloudMark = f.storagePath ? "☁️ " : "";
+    link.title = `${f.name} (${formatBytes(f.size)}) — clique para baixar/abrir`;
+    link.textContent = `${cloudMark}📎 ${f.name} (${formatBytes(f.size)})`;
+    link.addEventListener("click", () => downloadFile(f));
+
+    const rm = document.createElement("button");
+    rm.type = "button";
+    rm.className = "smallbtn";
+    rm.textContent = "Remover";
+    rm.addEventListener("click", async () => {
+      const rec = ensureBadgeRecord(b.id);
+      if(sb && currentUser && f.storagePath){
+        await sb.storage.from(STORAGE_BUCKET).remove([f.storagePath]);
+      }
+      rec.files = (rec.files || []).filter(item => item.id !== f.id);
+      await saveBadgeRecord(b.id);
+      rerenderFn();
+    });
+
+    row.append(link, rm);
+    filesWrap.append(row);
+  });
+
+  // Botões de ação (Ativa, Nota, Anexar arquivo)
+  const actions = document.createElement("div");
+  actions.className = "badge-actions";
+
+  const activeBtn = document.createElement("button");
+  activeBtn.type = "button";
+  activeBtn.className = "btn-sm" + (b.active ? " active-pin" : "");
+  activeBtn.textContent = b.active ? "⚡ Ativa (remover foco)" : "⚡ Marcar como ativa";
+  activeBtn.addEventListener("click", async () => {
+    const rec = ensureBadgeRecord(b.id);
+    rec.active = !rec.active;
+    await saveBadgeRecord(b.id);
+    updateStats();
+    rerenderFn();
+    renderActiveTab();
+    renderDaily();
+  });
+
+  const noteBtn = document.createElement("button");
+  noteBtn.type = "button";
+  noteBtn.className = "btn-sm";
+  noteBtn.textContent = b.note ? "✏️ Editar nota" : "📝 Nota";
+  noteBtn.addEventListener("click", () => {
+    openNotes[b.id] = !openNotes[b.id];
+    rerenderFn();
+  });
+
+  const fileInput = document.createElement("input");
+  fileInput.type = "file";
+  fileInput.multiple = true;
+  fileInput.hidden = true;
+  fileInput.addEventListener("change", async () => {
+    if(!fileInput.files || !fileInput.files.length) return;
+    const rec = ensureBadgeRecord(b.id);
+    rec.files = rec.files || [];
+    for(const file of fileInput.files){
+      const fileObj = {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        name: file.name,
+        type: file.type || "application/octet-stream",
+        size: file.size,
+        blob: file,
+        storagePath: null
+      };
+      if(sb && currentUser){
+        fileObj.storagePath = await uploadFileToCloudStorage(b.id, fileObj);
+      }
+      rec.files.push(fileObj);
+    }
+    await saveBadgeRecord(b.id);
+    fileInput.value = "";
+    rerenderFn();
+  });
+
+  const attachBtn = document.createElement("button");
+  attachBtn.type = "button";
+  attachBtn.className = "btn-sm";
+  attachBtn.textContent = "📎 Anexar arquivo";
+  attachBtn.addEventListener("click", () => fileInput.click());
+
+  actions.append(activeBtn, noteBtn, attachBtn, fileInput);
+  card.append(top, meta, p, progWrap, checkRow, noteBox, filesWrap, actions);
+  return card;
+}
+
+function renderBadges(){
+  const q = document.getElementById("search").value.toLowerCase().trim();
+  const d = document.getElementById("difficulty").value;
+  const s = document.getElementById("status").value;
+  const root = document.getElementById("badge-list");
+  root.innerHTML = "";
+
+  categories.forEach((cat, ci) => {
+    const items = cat.badges.map((b, bi) => {
+      const id = `${ci}-${bi}`;
+      const rec = ensureBadgeRecord(id);
+      const cfg = b[3] || (b[1] === "🟢 Easy" ? { mode:"instant" } : { mode:"manual" });
+      return {
+        id,
+        catIndex: ci,
+        origIndex: bi,
+        catName: cat.name,
+        name: b[0],
+        difficulty: b[1],
+        desc: b[2],
+        cfg,
+        progress: rec.done ? 100 : clampPct(rec.progress),
+        stepCount: rec.stepCount || 0,
+        done: rec.done,
+        unlockedAt: rec.unlockedAt,
+        active: rec.active,
+        note: rec.note,
+        files: rec.files
+      };
+    }).filter(b => {
+      const matchesQ = !q || (`${b.name} ${b.desc} ${b.note || ""}`).toLowerCase().includes(q);
+      const matchesD = !d || b.difficulty === d;
+      const matchesS = !s
+        || (s === "active" && b.active)
+        || (s === "inprogress" && !b.done && b.progress > 0)
+        || (s === "done" && b.done)
+        || (s === "todo" && !b.done);
+      return matchesQ && matchesD && matchesS;
+    }).sort(compareByDifficulty);
+
+    if(!items.length) return;
+
+    const section = document.createElement("section");
+    section.className = "category";
+
+    const head = document.createElement("div");
+    head.className = "cat-head";
+    const title = document.createElement("h2");
+    title.textContent = cat.name;
+    const doneInCat = cat.badges.filter((_, i) => ensureBadgeRecord(`${ci}-${i}`).done).length;
+    const count = document.createElement("small");
+    count.textContent = `${doneInCat} / ${cat.badges.length} desbloqueadas`;
+    head.append(title, count);
+
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    items.forEach(b => grid.append(buildBadgeCard(b, renderBadges)));
+
+    section.append(head, grid);
+    root.append(section);
+  });
+
+  if(!root.children.length){
+    root.innerHTML = '<div class="empty">Nenhuma badge encontrada.</div>';
+  }
+  updateStats();
+}
+
+function renderActiveTab(){
+  const root = document.getElementById("active-badge-list");
+  root.innerHTML = "";
+  const activeItems = getAllBadgeItems()
+    .filter(b => b.active)
+    .sort((a, b) => compareByDifficulty(a, b) || a.catIndex - b.catIndex);
+  if(!activeItems.length){
+    root.innerHTML = '<p class="muted">Nenhuma badge marcada como ativa no momento. Clique em "⚡ Marcar como ativa" em qualquer badge.</p>';
+    return;
+  }
+  activeItems.forEach(b => root.append(buildBadgeCard(b, renderActiveTab)));
+}
+
+async function recordDailyProgressEntry(badgeId, prevProgress, newProgress, detail){
+  const date = document.getElementById("daily-date").value || todayStr();
+  const entry = {
+    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+    date,
+    badgeId,
+    prevProgress: clampPct(prevProgress),
+    newProgress: clampPct(newProgress),
+    detail: detail || "",
+    createdAt: Date.now()
+  };
+  state.dailyEntries.push(entry);
+  await idbPut("dailyEntries", entry);
+  scheduleCloudSync();
+}
+
+function populateDailySelect(){
+  const select = document.getElementById("daily-badge-select");
+  const onlyActive = document.getElementById("daily-only-active").checked;
+  const previousId = select.value;
+
+  let items = getAllBadgeItems().sort((a, b) => compareByDifficulty(a, b) || a.catIndex - b.catIndex);
+  if(onlyActive){
+    items = items.filter(b => b.active);
+  }
+
+  select.innerHTML = "";
+  if(!items.length){
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = onlyActive ? "Nenhuma badge ativa marcada" : "Nenhuma badge disponível";
+    select.append(opt);
+    return;
+  }
+
+  items.forEach(b => {
+    const opt = document.createElement("option");
+    opt.value = b.id;
+    const statusTxt = b.done ? "✓ 100%" : formatPct(b.progress);
+    const activeTxt = b.active ? "⚡ " : "";
+    opt.textContent = `${activeTxt}${b.name} (${b.difficulty}) — ${statusTxt}`;
+    select.append(opt);
+  });
+
+  if(items.some(b => b.id === previousId)){
+    select.value = previousId;
+  } else {
+    const firstActiveNotDone = items.find(b => b.active && !b.done) || items.find(b => !b.done) || items[0];
+    if(firstActiveNotDone) select.value = firstActiveNotDone.id;
+  }
+}
+
+function renderDailyBadgeControls(){
+  const select = document.getElementById("daily-badge-select");
+  const infoEl = document.getElementById("daily-selected-info");
+  const controlsEl = document.getElementById("daily-action-controls");
+  infoEl.innerHTML = "";
+  controlsEl.innerHTML = "";
+
+  const b = getBadgeById(select.value);
+  if(!b){
+    infoEl.innerHTML = '<span class="muted">Selecione uma badge acima para atualizar o progresso.</span>';
+    return;
+  }
+
+  const topLine = document.createElement("div");
+  topLine.style.display = "flex";
+  topLine.style.justifyContent = "space-between";
+  topLine.style.gap = "8px";
+  topLine.innerHTML = `<strong>${b.name} (${b.difficulty})</strong><span>${formatPct(b.progress)}</span>`;
+
+  const descLine = document.createElement("div");
+  descLine.className = "muted";
+  descLine.textContent = b.desc;
+
+  const bar = document.createElement("div");
+  bar.className = "badge-progress";
+  const fill = document.createElement("i");
+  fill.style.width = `${b.progress}%`;
+  if(b.done) fill.style.background = "var(--green)";
+  bar.append(fill);
+
+  const modeHint = document.createElement("small");
+  modeHint.className = "muted";
+  if(b.cfg.mode === "auto"){
+    modeHint.textContent = `Tipo: Progresso automático por etapa (${b.stepCount}/${b.cfg.steps} ${b.cfg.unit || ""}).`;
+  } else if(b.cfg.mode === "instant"){
+    modeHint.textContent = "Tipo: Ação única (ao marcar progresso, conclui 100% direto).";
+  } else {
+    modeHint.textContent = "Tipo: Progresso subjetivo (digite a nova porcentagem de 0 a 100%).";
+  }
+
+  infoEl.append(topLine, descLine, bar, modeHint);
+
+  const selectedDate = document.getElementById("daily-date").value || todayStr();
+
+  if(b.cfg.mode === "auto"){
+    const btnStep = document.createElement("button");
+    btnStep.type = "button";
+    btnStep.className = "primary-btn";
+    btnStep.textContent = b.done ? "Badge já concluída (100%)" : `Marcar progresso: ${b.cfg.stepLabel}`;
+    btnStep.disabled = b.done;
+    btnStep.addEventListener("click", async () => {
+      const prev = b.progress;
+      const nextStep = Math.min(b.cfg.steps, (b.stepCount || 0) + 1);
+      const nextPct = nextStep >= b.cfg.steps ? 100 : clampPct((nextStep / b.cfg.steps) * 100);
+      await setBadgeProgress(b.id, nextPct, selectedDate, nextStep);
+      await recordDailyProgressEntry(
+        b.id,
+        prev,
+        nextPct,
+        `${b.cfg.stepLabel} (${nextStep}/${b.cfg.steps} ${b.cfg.unit || ""})`
+      );
+      renderBadges();
+      renderActiveTab();
+      renderDaily();
+    });
+    controlsEl.append(btnStep);
+  } else if(b.cfg.mode === "instant"){
+    const btnDone = document.createElement("button");
+    btnDone.type = "button";
+    btnDone.className = "primary-btn";
+    btnDone.textContent = b.done ? "Badge já concluída (100%)" : "Marcar progresso (Concluir 100%)";
+    btnDone.disabled = b.done;
+    btnDone.addEventListener("click", async () => {
+      const prev = b.progress;
+      await setBadgeProgress(b.id, 100, selectedDate, 1);
+      await recordDailyProgressEntry(b.id, prev, 100, "Concluída em 1 etapa");
+      renderBadges();
+      renderActiveTab();
+      renderDaily();
+    });
+    controlsEl.append(btnDone);
+  } else {
+    const numInput = document.createElement("input");
+    numInput.type = "number";
+    numInput.min = "0";
+    numInput.max = "100";
+    numInput.step = "1";
+    numInput.placeholder = "% atual";
+    numInput.value = String(Math.round(b.progress));
+
+    const noteInput = document.createElement("input");
+    noteInput.type = "text";
+    noteInput.placeholder = "O que avançou hoje? (opcional)";
+    noteInput.style.flex = "1";
+    noteInput.style.minWidth = "160px";
+
+    const btnSet = document.createElement("button");
+    btnSet.type = "button";
+    btnSet.className = "primary-btn";
+    btnSet.textContent = "Atualizar %";
+    btnSet.addEventListener("click", async () => {
+      const prev = b.progress;
+      const nextPct = clampPct(numInput.value);
+      await setBadgeProgress(b.id, nextPct, selectedDate);
+      const obs = noteInput.value.trim();
+      await recordDailyProgressEntry(
+        b.id,
+        prev,
+        nextPct,
+        obs ? `Ajustado para ${formatPct(nextPct)} — ${obs}` : `Ajustado para ${formatPct(nextPct)}`
+      );
+      renderBadges();
+      renderActiveTab();
+      renderDaily();
+    });
+
+    controlsEl.append(numInput, noteInput, btnSet);
+  }
+}
+
+function renderDailyHistoryDates(selectedDate){
+  const wrap = document.getElementById("daily-history-dates");
+  wrap.innerHTML = "";
+
+  const datesSet = new Set();
+  state.dailyEntries.forEach(e => { if(e.date) datesSet.add(e.date); });
+  Object.entries(state.dailyLogs).forEach(([d, txt]) => {
+    if(txt && txt.trim()) datesSet.add(d);
+  });
+  getAllBadgeItems().forEach(b => {
+    if(b.done && b.unlockedAt) datesSet.add(b.unlockedAt);
+  });
+
+  const sortedDates = Array.from(datesSet).sort((a, b) => b.localeCompare(a));
+  if(!sortedDates.length) return;
+
+  const label = document.createElement("small");
+  label.className = "muted";
+  label.textContent = "Datas anteriores com registro (clique para abrir):";
+  wrap.append(label);
+
+  const chips = document.createElement("div");
+  chips.className = "history-chips";
+  sortedDates.forEach(d => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "history-chip" + (d === selectedDate ? " current" : "");
+    btn.textContent = d;
+    btn.addEventListener("click", () => {
+      document.getElementById("daily-date").value = d;
+      renderDaily();
+    });
+    chips.append(btn);
+  });
+  wrap.append(chips);
+}
+
+function renderDaily(){
+  const dateInput = document.getElementById("daily-date");
+  if(!dateInput.value) dateInput.value = todayStr();
+  const selectedDate = dateInput.value;
+
+  renderDailyHistoryDates(selectedDate);
+  populateDailySelect();
+  renderDailyBadgeControls();
+
+  const all = getAllBadgeItems();
+  const entriesOnDate = state.dailyEntries.filter(e => e.date === selectedDate);
+  const unlockedOnDate = all.filter(b => b.done && b.unlockedAt === selectedDate);
+  const activeCount = all.filter(b => b.active).length;
+  const totalUnlocked = all.filter(b => b.done).length;
+
+  document.getElementById("daily-updates-count").textContent = entriesOnDate.length;
+  document.getElementById("daily-unlocked-count").textContent = unlockedOnDate.length;
+  document.getElementById("daily-active-count").textContent = activeCount;
+  document.getElementById("daily-total-count").textContent = totalUnlocked;
+
+  const progListEl = document.getElementById("daily-progress-list");
+  progListEl.innerHTML = "";
+  const progHeading = document.createElement("h3");
+  progHeading.textContent = `Avanços de progresso em ${selectedDate}`;
+  progListEl.append(progHeading);
+
+  if(!entriesOnDate.length){
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "Nenhum avanço de badge registrado nesta data ainda.";
+    progListEl.append(empty);
+  } else {
+    entriesOnDate.forEach(entry => {
+      const badge = getBadgeById(entry.badgeId);
+      const row = document.createElement("div");
+      row.className = "daily-entry";
+
+      const main = document.createElement("div");
+      main.className = "daily-entry-main";
+      const title = document.createElement("strong");
+      title.textContent = `${badge ? badge.name : entry.badgeId}: ${formatPct(entry.prevProgress)} → ${formatPct(entry.newProgress)}`;
+      const sub = document.createElement("span");
+      sub.className = "muted";
+      sub.textContent = entry.detail || "Progresso atualizado";
+      main.append(title, sub);
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "smallbtn";
+      delBtn.textContent = "Remover registro";
+      delBtn.addEventListener("click", async () => {
+        state.dailyEntries = state.dailyEntries.filter(x => x.id !== entry.id);
+        await idbDelete("dailyEntries", entry.id);
+        scheduleCloudSync();
+        renderDaily();
+      });
+
+      row.append(main, delBtn);
+      progListEl.append(row);
+    });
+  }
+
+  const listEl = document.getElementById("daily-unlocked-list");
+  listEl.innerHTML = "";
+  const heading = document.createElement("h3");
+  heading.textContent = `Badges concluídas (100%) em ${selectedDate}`;
+  listEl.append(heading);
+
+  if(!unlockedOnDate.length){
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "Nenhuma badge concluída nesta data.";
+    listEl.append(empty);
+  } else {
+    const ul = document.createElement("ul");
+    unlockedOnDate.forEach(b => {
+      const li = document.createElement("li");
+      li.textContent = `${b.name} (${b.difficulty}) — ${b.catName}`;
+      ul.append(li);
+    });
+    listEl.append(ul);
+  }
+
+  document.getElementById("daily-log-text").value = state.dailyLogs[selectedDate] || "";
+  document.getElementById("daily-log-status").textContent = "";
+}
+
+function renderSecrets(){
+  const root = document.getElementById("secret-list");
+  root.innerHTML = "";
+  secrets.forEach(s => {
+    const div = document.createElement("div");
+    div.className = "problem secret";
+    const row = document.createElement("div");
+    row.style.display = "flex";
+    row.style.justifyContent = "space-between";
+    row.style.gap = "10px";
+    const strong = document.createElement("strong");
+    strong.className = "hidden";
+    strong.textContent = s.title;
+    const btn = document.createElement("button");
+    btn.className = "action";
+    btn.textContent = "Revelar pista";
+    const hint = document.createElement("p");
+    hint.className = "muted";
+    hint.hidden = true;
+    hint.textContent = s.hint;
+    btn.addEventListener("click", () => {
+      hint.hidden = !hint.hidden;
+      btn.textContent = hint.hidden ? "Revelar pista" : "Esconder pista";
+    });
+    row.append(strong, btn);
+    div.append(row, hint);
+    root.append(div);
+  });
+}
+
+function renderProblems(){
+  const root = document.getElementById("problem-list");
+  root.innerHTML = "";
+  if(!state.problems.length){
+    root.innerHTML = '<p class="muted">Ainda não há problemas registrados.</p>';
+    return;
+  }
+  state.problems.forEach((p, idx) => {
+    const div = document.createElement("div");
+    div.className = "problem";
+    const title = document.createElement("strong");
+    title.textContent = p.title;
+    const causes = document.createElement("p");
+    causes.textContent = p.causes ? "Causas: " + p.causes : "";
+    const solution = document.createElement("p");
+    solution.textContent = "Solução: " + p.solution;
+    const first = document.createElement("p");
+    first.textContent = p.first ? "Primeira ação: " + p.first : "";
+    const del = document.createElement("button");
+    del.className = "smallbtn";
+    del.textContent = "Excluir";
+    del.addEventListener("click", async () => {
+      const item = state.problems[idx];
+      state.problems.splice(idx, 1);
+      if(item && item.id) await idbDelete("problems", item.id);
+      scheduleCloudSync();
+      renderProblems();
+    });
+    div.append(title, causes, solution, first, del);
+    root.append(div);
+  });
+}
+
+// Exportar / Importar JSON
+function blobToDataUrl(blob){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function dataUrlToBlob(dataUrl, fallbackType){
+  const res = await fetch(dataUrl);
+  const b = await res.blob();
+  return b.type ? b : new Blob([await b.arrayBuffer()], { type: fallbackType || "application/octet-stream" });
+}
+
+document.getElementById("export-btn").addEventListener("click", async () => {
+  const serializedBadges = {};
+  for(const [id, rec] of Object.entries(state.badges)){
+    const filesArr = [];
+    for(const f of (rec.files || [])){
+      if(!f.blob) continue;
+      filesArr.push({
+        id: f.id,
+        name: f.name,
+        type: f.type,
+        size: f.size,
+        dataUrl: await blobToDataUrl(f.blob)
+      });
+    }
+    serializedBadges[id] = {
+      id: rec.id,
+      progress: rec.progress,
+      stepCount: rec.stepCount,
+      done: rec.done,
+      unlockedAt: rec.unlockedAt,
+      active: rec.active,
+      note: rec.note,
+      files: filesArr
+    };
+  }
+
+  const payload = {
+    version: 3,
+    exportedAt: new Date().toISOString(),
+    badges: serializedBadges,
+    problems: state.problems,
+    dailyLogs: state.dailyLogs,
+    dailyEntries: state.dailyEntries
+  };
+
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `ultra-hard-backup-${todayStr()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+});
+
+document.getElementById("import-file").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if(!file) return;
+  try{
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    if(parsed.badges){
+      for(const [id, rec] of Object.entries(parsed.badges)){
+        const rebuiltFiles = [];
+        for(const f of (rec.files || [])){
+          if(!f.dataUrl) continue;
+          rebuiltFiles.push({
+            id: f.id || String(Date.now() + Math.random()),
+            name: f.name,
+            type: f.type || "application/octet-stream",
+            size: f.size || 0,
+            blob: await dataUrlToBlob(f.dataUrl, f.type),
+            storagePath: null
+          });
+        }
+        const isDone = !!rec.done || clampPct(rec.progress) >= 100;
+        const cleanRec = {
+          id,
+          progress: isDone ? 100 : clampPct(rec.progress || 0),
+          stepCount: Number(rec.stepCount || 0),
+          done: isDone,
+          unlockedAt: isDone ? (rec.unlockedAt || todayStr()) : null,
+          active: !!rec.active,
+          note: rec.note || "",
+          files: rebuiltFiles
+        };
+        state.badges[id] = cleanRec;
+        await idbPut("badges", cleanRec);
+      }
+    }
+    if(Array.isArray(parsed.problems)){
+      for(const p of parsed.problems){
+        const item = {
+          id: p.id || String(Date.now() + Math.random()),
+          title: p.title || "",
+          causes: p.causes || "",
+          solution: p.solution || "",
+          first: p.first || ""
+        };
+        await idbPut("problems", item);
+      }
+      state.problems = await idbGetAll("problems");
+    }
+    if(parsed.dailyLogs){
+      for(const [date, logText] of Object.entries(parsed.dailyLogs)){
+        state.dailyLogs[date] = logText || "";
+        await idbPut("dailyLogs", { date, text: logText || "" });
+      }
+    }
+    if(Array.isArray(parsed.dailyEntries)){
+      for(const ent of parsed.dailyEntries){
+        const item = {
+          id: ent.id || String(Date.now() + Math.random()),
+          date: ent.date || todayStr(),
+          badgeId: ent.badgeId,
+          prevProgress: clampPct(ent.prevProgress || 0),
+          newProgress: clampPct(ent.newProgress || 0),
+          detail: ent.detail || "",
+          createdAt: ent.createdAt || Date.now()
+        };
+        await idbPut("dailyEntries", item);
+      }
+      state.dailyEntries = (await idbGetAll("dailyEntries")).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    }
+    renderBadges();
+    renderActiveTab();
+    renderDaily();
+    renderProblems();
+    scheduleCloudSync();
+    alert("Backup importado com sucesso!");
+  }catch(err){
+    alert("Erro ao importar backup: " + err.message);
+  }
+  e.target.value = "";
+});
+
+// Eventos da barra de login / nuvem
+document.getElementById("btn-login").addEventListener("click", async () => {
+  if(!sb) return;
+  const email = document.getElementById("auth-email").value.trim();
+  const password = document.getElementById("auth-password").value;
+  if(!email || !password){
+    setSyncStatus("Preencha e-mail e senha para entrar.", true);
+    return;
+  }
+  try{
+    setSyncStatus("Autenticando no Supabase...");
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if(error) throw error;
+    currentUser = data.user;
+    updateAuthUI();
+    await pullStateFromCloud();
+  }catch(err){
+    setSyncStatus("Falha no login: " + err.message, true);
+  }
+});
+
+document.getElementById("btn-logout").addEventListener("click", async () => {
+  if(!sb) return;
+  await sb.auth.signOut();
+  currentUser = null;
+  updateAuthUI();
+});
+
+document.getElementById("btn-pull-cloud").addEventListener("click", pullStateFromCloud);
+document.getElementById("btn-push-cloud").addEventListener("click", pushStateToCloud);
+
+// Navegação entre abas
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b === btn));
+    ["badges","active-tab","daily","problems","secrets","rules"].forEach(id => {
+      document.getElementById(id).hidden = id !== btn.dataset.tab;
+    });
+    if(btn.dataset.tab === "active-tab") renderActiveTab();
+    if(btn.dataset.tab === "daily") renderDaily();
+  });
+});
+
+["search","difficulty","status"].forEach(id => {
+  document.getElementById(id).addEventListener(id === "search" ? "input" : "change", renderBadges);
+});
+
+document.getElementById("daily-date").addEventListener("change", renderDaily);
+document.getElementById("btn-today").addEventListener("click", () => {
+  document.getElementById("daily-date").value = todayStr();
+  renderDaily();
+});
+
+document.getElementById("daily-badge-select").addEventListener("change", renderDailyBadgeControls);
+document.getElementById("daily-only-active").addEventListener("change", () => {
+  populateDailySelect();
+  renderDailyBadgeControls();
+});
+
+document.getElementById("save-daily-log").addEventListener("click", async () => {
+  const date = document.getElementById("daily-date").value || todayStr();
+  const text = document.getElementById("daily-log-text").value;
+  state.dailyLogs[date] = text;
+  await idbPut("dailyLogs", { date, text });
+  document.getElementById("daily-log-status").textContent = `Salvo para ${date}.`;
+  scheduleCloudSync();
+  renderDailyHistoryDates(date);
+});
+
+document.getElementById("problem-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const item = {
+    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+    title: document.getElementById("problem-title").value.trim(),
+    causes: document.getElementById("problem-causes").value.trim(),
+    solution: document.getElementById("problem-solution").value.trim(),
+    first: document.getElementById("problem-first").value.trim()
+  };
+  state.problems.push(item);
+  await idbPut("problems", item);
+  e.target.reset();
+  renderProblems();
+  scheduleCloudSync();
+});
+
+(async function init(){
+  document.getElementById("daily-date").value = todayStr();
+  await openDB();
+  await loadAllFromDB();
+  await migrateFromLocalStorageIfNeeded();
+  renderBadges();
+  renderActiveTab();
+  renderDaily();
+  renderSecrets();
+  renderProblems();
+  updateStats();
+
+  if(sb){
+    const { data } = await sb.auth.getSession();
+    currentUser = data?.session?.user || null;
+    updateAuthUI();
+    if(currentUser){
+      await pullStateFromCloud();
+    }
+  } else {
+    updateAuthUI();
+  }
+})();
+</script>
+</body>
+</html>
